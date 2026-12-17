@@ -1,0 +1,476 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Registration{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fa-solid fa-user-plus"></i> Student Registration Module</h2>
+    <p class="subtitle">Enroll new students with Face, Voice, and Metadata attributes</p>
+</div>
+
+<div class="grid-2col">
+    <!-- STEP 1: Student Information -->
+    <div class="content-card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-id-card"></i> Step 1 – Student Information</h3>
+        </div>
+        <div class="card-body">
+            <form id="registerForm" onsubmit="event.preventDefault(); startFaceCapture();">
+                <div class="form-group">
+                    <label for="student_id"><i class="fa-solid fa-hashtag"></i> Student ID <span class="required">*</span></label>
+                    <input type="text" id="student_id" name="student_id" class="form-control" placeholder="e.g. ST001" required>
+                    <small class="form-hint">Must be unique (e.g., ST001, ST002)</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="student_name"><i class="fa-solid fa-user"></i> Student Name <span class="required">*</span></label>
+                    <input type="text" id="student_name" name="student_name" class="form-control" placeholder="e.g. Gokul" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="department_id"><i class="fa-solid fa-building-columns"></i> Department</label>
+                    <select id="department_id" name="department_id" class="form-control">
+                        {% if session.get('role') == 'STAFF' and session.get('department_id') %}
+                            {% for d in departments %}
+                                {% if d.id == session.get('department_id') %}
+                                    <option value="{{ d.id }}" selected>{{ d.code }} - {{ d.name }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <option value="">-- Select Department --</option>
+                            {% for d in departments %}
+                                <option value="{{ d.id }}">{{ d.code }} - {{ d.name }}</option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="target_count"><i class="fa-solid fa-images"></i> Face Samples Target</label>
+                    <input type="number" id="target_count" name="target_count" class="form-control" value="15" min="5" max="30">
+                </div>
+
+                <button type="submit" id="startBtn" class="btn btn-primary btn-block">
+                    <i class="fa-solid fa-video"></i> Start Face Capture
+                </button>
+            </form>
+            <div id="formAlert" class="alert-box" style="display: none; margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <!-- STEP 2: Face Registration Camera Stream Panel -->
+    <div class="content-card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-camera"></i> Step 2 – Face Registration</h3>
+            <span id="captureBadge" class="badge badge-secondary">Ready</span>
+        </div>
+        <div class="card-body text-center">
+            <div class="camera-wrapper">
+                <img id="regCameraFeed" src="{{ url_for('static', filename='images/camera_placeholder.png') }}" alt="Camera Stream" class="camera-stream">
+            </div>
+
+            <!-- Progress Indicator -->
+            <div id="progressSection" class="progress-section" style="display: none; margin-top: 15px;">
+                <div class="progress-bar-container">
+                    <div id="progressBar" class="progress-bar" style="width: 0%;"></div>
+                </div>
+                <div class="progress-labels">
+                    <span id="progressText">Captured: 0 / 15</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+            </div>
+
+            <div class="instructions-box margin-top-md" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; text-align: left;">
+                <h4 style="margin: 0 0 8px 0; font-size: 0.95rem; color: var(--text-main); font-weight: 700;"><i class="fa-solid fa-lightbulb" style="color: var(--primary-yellow-hover);"></i> Instructions</h4>
+                <ul style="margin: 0; padding-left: 20px; color: var(--text-secondary); font-size: 0.88rem; display: flex; flex-direction: column; gap: 4px;">
+                    <li>Look directly into the camera lens.</li>
+                    <li>Slightly tilt or turn your head to capture variations.</li>
+                    <li>Ensure only ONE face is present in the frame.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STEP 3: Voice Registration Card (Visible directly on page) -->
+<div id="voiceSection" class="content-card margin-top-lg">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-microphone"></i> Step 3 – Speaker Profile Registration (3 Samples)</h3>
+        <span id="voiceBadge" class="badge badge-secondary">Ready</span>
+    </div>
+    <div class="card-body" style="padding: 24px;">
+        <div class="form-group">
+            <label><strong>Student ID:</strong></label>
+            <input type="text" id="voice_student_id_display" class="form-control" readonly placeholder="Auto-filled after Face Registration" style="max-width: 250px; background: var(--bg-card-alt); color: var(--text-main); font-weight: 700;">
+        </div>
+
+        <div class="margin-top-sm" style="display: flex; gap: 8px; font-weight: 700; font-size: 0.95rem; color: #854D0E;">
+            <span>Sample Progress:</span>
+            <span id="sampleProgressText">0 / 3 Recorded</span>
+        </div>
+
+        <div style="background: var(--bg-card-alt); height: 10px; border-radius: 5px; overflow: hidden; margin-top: 8px; margin-bottom: 15px; border: 1px solid var(--border-color);">
+            <div id="sampleProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary-yellow), var(--primary-yellow-hover)); transition: width 0.3s;"></div>
+        </div>
+
+        <p style="color: var(--text-main); font-weight: 600;"><strong>Read Sentence Prompt <span id="currentSampleNum">1</span> / 3:</strong></p>
+        <div id="sampleSentenceBox" style="background: var(--primary-yellow-light); padding: 15px 18px; border-radius: 8px; border-left: 4px solid var(--primary-yellow); font-style: italic; color: #854D0E; font-size: 1.05rem; margin-bottom: 20px; font-weight: 600;">
+            “<span id="displaySentencePrompt">[Student Name] Present</span>”
+        </div>
+
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <button id="startVoiceBtn" onclick="startBrowserAudioRecording()" class="btn btn-primary" disabled>
+                <i class="fa-solid fa-microphone"></i> Record Sample <span id="btnSampleNum">1</span>
+            </button>
+
+            <button id="stopVoiceBtn" onclick="stopBrowserAudioRecording()" class="btn btn-danger" style="display: none;">
+                <i class="fa-solid fa-square"></i> Stop Recording
+            </button>
+
+            <button id="reRecordBtn" onclick="resetVoiceState()" class="btn btn-secondary" style="display: none;">
+                <i class="fa-solid fa-rotate-right"></i> Record Again
+            </button>
+
+            <a id="goToAttendanceBtn" href="{{ url_for('take_attendance_page') }}" class="btn btn-primary" style="display: none;">
+                <i class="fa-solid fa-circle-check"></i> Go to Attendance
+            </a>
+        </div>
+
+        <!-- Recording Status Display -->
+        <div id="recordingStatusText" style="margin-top: 15px; font-weight: 600; font-size: 0.92rem; color: var(--text-secondary);">
+            Status: <span id="voiceStatusLabel">Ready to collect sample 1 of 3</span>
+        </div>
+
+        <div id="voiceAlert" class="alert-box" style="display: none; margin-top: 15px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let mediaRecorder = null;
+let audioChunks = [];
+let voiceRegisteredSuccessfully = false;
+
+// Dynamic name updating for sentence prompt
+document.getElementById('student_name').addEventListener('input', function(e) {
+    const val = e.target.value.trim();
+    updateVoicePromptUI();
+});
+
+document.getElementById('student_id').addEventListener('input', function(e) {
+    const val = e.target.value.trim();
+    document.getElementById('voice_student_id_display').value = val;
+    updateVoicePromptUI();
+});
+
+function startFaceCapture() {
+    const studentId = document.getElementById('student_id').value.trim();
+    const studentName = document.getElementById('student_name').value.trim();
+    const targetCount = document.getElementById('target_count').value;
+
+    if (!studentId || !studentName) {
+        showAlert('Please enter both Student ID and Student Name.', 'error');
+        return;
+    }
+
+    document.getElementById('voice_student_id_display').value = studentId;
+
+    const startBtn = document.getElementById('startBtn');
+    startBtn.disabled = true;
+    startBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Initializing Camera...';
+    showAlert('Validating credentials and opening webcam...', 'info');
+
+    const deptSelect = document.getElementById('department_id');
+    const departmentId = deptSelect ? deptSelect.value : null;
+
+    fetch('/api/start_registration', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: studentId, student_name: studentName, department_id: departmentId, target_count: parseInt(targetCount) })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('Face registration active! Look at camera...', 'success');
+            document.getElementById('regCameraFeed').src = '/video_feed_registration?' + new Date().getTime();
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('captureBadge').className = 'badge badge-success';
+            document.getElementById('captureBadge').innerText = 'Capturing Face';
+
+            pollProgress();
+        } else {
+            showAlert(data.message, 'error');
+            startBtn.disabled = false;
+            startBtn.innerHTML = '<i class="fa-solid fa-video"></i> Start Face Capture';
+        }
+    })
+    .catch(err => {
+        console.error("Start registration network error:", err);
+        showAlert('Failed to start face registration server task.', 'error');
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<i class="fa-solid fa-video"></i> Start Face Capture';
+    });
+}
+
+function pollProgress() {
+    const interval = setInterval(() => {
+        fetch('/api/registration_status')
+        .then(res => res.json())
+        .then(data => {
+            const current = data.captured_count;
+            const target = data.target_count;
+            const percent = Math.round((current / target) * 100);
+
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('progressText').innerText = `${current} / ${target} Images Captured`;
+
+            if (data.status === 'COMPLETED') {
+                clearInterval(interval);
+                document.getElementById('captureBadge').className = 'badge badge-primary';
+                document.getElementById('captureBadge').innerText = 'Face Capture Complete';
+                showAlert('Face Capture Completed! Next step: Speaker Profile Registration below.', 'success');
+
+                const studentId = document.getElementById('student_id').value.trim();
+                document.getElementById('voice_student_id_display').value = studentId;
+                document.getElementById('startVoiceBtn').disabled = false;
+                document.getElementById('voiceSection').scrollIntoView({ behavior: 'smooth' });
+            } else if (data.status === 'FAILED') {
+                clearInterval(interval);
+                showAlert('Face capture failed: ' + data.message, 'error');
+                const startBtn = document.getElementById('startBtn');
+                startBtn.disabled = false;
+                startBtn.innerHTML = '<i class="fa-solid fa-video"></i> Start Face Capture';
+            }
+        });
+    }, 500);
+}
+
+const VOICE_PROMPTS = [
+    "{NAME} is marking attendance today.",
+    "My name is {NAME} and I am present.",
+    "{NAME} verifying voice identity."
+];
+
+
+let currentSampleIndex = 1;
+const TOTAL_SAMPLES = 3;
+
+function updateVoicePromptUI() {
+    const rawName = document.getElementById('student_name').value.trim();
+    const studentName = rawName ? rawName : '[Student Name]';
+    const studentId = document.getElementById('student_id').value.trim() || '[Student ID]';
+    
+    document.getElementById('currentSampleNum').innerText = currentSampleIndex;
+    document.getElementById('btnSampleNum').innerText = currentSampleIndex;
+    
+    let rawPrompt = VOICE_PROMPTS[(currentSampleIndex - 1) % VOICE_PROMPTS.length];
+    let formattedPrompt = rawPrompt.replace('{NAME}', studentName).replace('{ID}', studentId);
+    document.getElementById('displaySentencePrompt').innerText = formattedPrompt;
+
+    const percent = Math.round(((currentSampleIndex - 1) / TOTAL_SAMPLES) * 100);
+    document.getElementById('sampleProgressBar').style.width = percent + '%';
+    document.getElementById('sampleProgressText').innerText = `${currentSampleIndex - 1} / ${TOTAL_SAMPLES} Recorded`;
+    document.getElementById('voiceStatusLabel').innerText = `🟢 Ready to record sample ${currentSampleIndex} of ${TOTAL_SAMPLES}`;
+}
+
+// BROWSER MICROPHONE RECORDING LOGIC (MediaRecorder API)
+async function startBrowserAudioRecording() {
+    const studentId = document.getElementById('student_id').value.trim();
+    const studentName = document.getElementById('student_name').value.trim();
+
+    if (!studentId || !studentName) {
+        showVoiceAlert('Student ID and Student Name are required before recording voice.', 'error');
+        return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showVoiceAlert('Microphone access is not supported or permitted in this browser.', 'error');
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = uploadRecordedAudio;
+
+        mediaRecorder.start();
+
+        // Update UI States
+        document.getElementById('startVoiceBtn').style.display = 'none';
+        document.getElementById('stopVoiceBtn').style.display = 'inline-block';
+        document.getElementById('voiceBadge').innerText = `🔴 Sample ${currentSampleIndex}/${TOTAL_SAMPLES}...`;
+        document.getElementById('voiceBadge').className = 'badge badge-danger';
+        document.getElementById('voiceStatusLabel').innerText = `🔴 Recording sample ${currentSampleIndex} of ${TOTAL_SAMPLES}... Speak prompt sentence!`;
+        showVoiceAlert(`Recording sample ${currentSampleIndex} of ${TOTAL_SAMPLES} from microphone... Speak now!`, 'info');
+
+    } catch (err) {
+        console.error("Mic access error:", err);
+        showVoiceAlert(`Microphone Error: ${err.message || 'Access denied by browser.'}`, 'error');
+        document.getElementById('voiceBadge').innerText = '❌ Recording failed';
+        document.getElementById('voiceBadge').className = 'badge badge-danger';
+    }
+}
+
+function stopBrowserAudioRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        mediaRecorder.stream.getTracks().forEach(track => track.stop()); // Stop mic hardware stream
+
+        document.getElementById('stopVoiceBtn').style.display = 'none';
+        document.getElementById('voiceBadge').innerText = '🟡 Processing...';
+        document.getElementById('voiceBadge').className = 'badge badge-warning';
+        document.getElementById('voiceStatusLabel').innerText = `🟡 Processing sample ${currentSampleIndex} of ${TOTAL_SAMPLES}...`;
+        showVoiceAlert('Processing sample and validating audio quality...', 'info');
+    }
+}
+
+function uploadRecordedAudio() {
+    const studentId = document.getElementById('student_id').value.trim();
+    const studentName = document.getElementById('student_name').value.trim();
+
+    if (!studentId) {
+        showVoiceAlert('Student ID is missing. Please enter Student ID.', 'error');
+        document.getElementById('startVoiceBtn').style.display = 'inline-block';
+        document.getElementById('startVoiceBtn').disabled = false;
+        return;
+    }
+
+    const mimeType = (mediaRecorder && mediaRecorder.mimeType) ? mediaRecorder.mimeType : 'audio/webm';
+    const audioBlob = new Blob(audioChunks, { type: mimeType });
+
+    console.log(`[VOICE CLIENT] Uploading sample ${currentSampleIndex}/${TOTAL_SAMPLES}`);
+    console.log("[VOICE CLIENT] Blob type:", audioBlob.type, "Size:", audioBlob.size, "bytes");
+
+    const formData = new FormData();
+    formData.append('student_id', studentId);
+    formData.append('student_name', studentName);
+    formData.append('sample_index', currentSampleIndex);
+    formData.append('total_samples', TOTAL_SAMPLES);
+    formData.append('audio', audioBlob, `sample_${currentSampleIndex}.webm`);
+
+    fetch('/register/voice', {
+        method: 'POST',
+        body: formData
+    })
+    .then(async res => {
+        console.log(`[VOICE UPLOAD RESPONSE] HTTP Status: ${res.status}`);
+        let data;
+        try {
+            data = await res.json();
+        } catch(parseErr) {
+            console.error("[VOICE UPLOAD JSON PARSE ERROR]", parseErr);
+            data = { success: false, message: `Server returned invalid response (HTTP ${res.status})` };
+        }
+
+        if (!res.ok) {
+            let errorMsg = data.message || `HTTP error ${res.status}`;
+            if (res.status === 404) errorMsg = "Voice upload endpoint not found (404).";
+            else if (res.status === 500) errorMsg = "Voice processing failed on the server (500).";
+            else if (res.status === 400) errorMsg = data.message || "Invalid voice recording.";
+            
+            const errObj = new Error(errorMsg);
+            errObj.status = res.status;
+            errObj.serverData = data;
+            throw errObj;
+        }
+        return data;
+    })
+    .then(data => {
+        if (data.success) {
+            if (data.profile_completed) {
+                // All 3 samples completed and speaker profile created
+                voiceRegisteredSuccessfully = true;
+                currentSampleIndex = TOTAL_SAMPLES;
+                document.getElementById('sampleProgressBar').style.width = '100%';
+                document.getElementById('sampleProgressText').innerText = `3 / 3 Profile Created`;
+
+                document.getElementById('voiceBadge').innerText = `✅ Profile: ${data.quality || 'GOOD'}`;
+                document.getElementById('voiceBadge').className = 'badge badge-success';
+                document.getElementById('voiceStatusLabel').innerText = `✓ Voice profile created successfully (Quality: ${data.quality || 'GOOD'})`;
+                showVoiceAlert(`✓ Voice profile created successfully (Quality: ${data.quality || 'GOOD'})`, 'success');
+
+                document.getElementById('startVoiceBtn').style.display = 'none';
+                document.getElementById('reRecordBtn').style.display = 'inline-block';
+                document.getElementById('goToAttendanceBtn').style.display = 'inline-block';
+
+                showAlert('Student Registration & Voice Profile Completed Successfully ✓', 'success');
+            } else {
+                // Sample stored, proceed to next sample
+                currentSampleIndex = (data.sample_index || currentSampleIndex) + 1;
+                if (currentSampleIndex > TOTAL_SAMPLES) currentSampleIndex = TOTAL_SAMPLES;
+                updateVoicePromptUI();
+                showVoiceAlert(`Sample ${currentSampleIndex - 1} saved ✓. Next: Record sample ${currentSampleIndex} of 3.`, 'success');
+
+                document.getElementById('startVoiceBtn').style.display = 'inline-block';
+                document.getElementById('startVoiceBtn').disabled = false;
+            }
+        } else {
+            // Quality check failed or rejected
+            document.getElementById('voiceBadge').innerText = '❌ Rejected';
+            document.getElementById('voiceBadge').className = 'badge badge-danger';
+            document.getElementById('voiceStatusLabel').innerText = `Voice sample rejected: ${data.message}`;
+            showVoiceAlert(`Voice sample rejected: ${data.message}`, 'error');
+
+            document.getElementById('startVoiceBtn').style.display = 'inline-block';
+            document.getElementById('startVoiceBtn').disabled = false;
+        }
+    })
+    .catch(err => {
+        console.error("[VOICE UPLOAD ERROR DETAILS]", err);
+        document.getElementById('voiceBadge').innerText = '❌ Upload Failed';
+        document.getElementById('voiceBadge').className = 'badge badge-danger';
+        
+        let userMsg = err.message;
+        if (err.name === 'TypeError' || userMsg === 'Failed to fetch') {
+            userMsg = "Cannot connect to voice server. Please check if Flask backend is running.";
+        }
+
+        document.getElementById('voiceStatusLabel').innerText = `❌ Error: ${userMsg}`;
+        showVoiceAlert(`Voice upload failed: ${userMsg}`, 'error');
+
+        document.getElementById('startVoiceBtn').style.display = 'inline-block';
+        document.getElementById('startVoiceBtn').disabled = false;
+        document.getElementById('reRecordBtn').style.display = 'inline-block';
+    });
+}
+
+function resetVoiceState() {
+    currentSampleIndex = 1;
+    updateVoicePromptUI();
+    document.getElementById('reRecordBtn').style.display = 'none';
+    document.getElementById('startVoiceBtn').style.display = 'inline-block';
+    document.getElementById('startVoiceBtn').disabled = false;
+    document.getElementById('voiceBadge').innerText = '🟢 Ready';
+    document.getElementById('voiceBadge').className = 'badge badge-secondary';
+    document.getElementById('voiceAlert').style.display = 'none';
+    document.getElementById('goToAttendanceBtn').style.display = 'none';
+}
+
+function showAlert(msg, type) {
+    const box = document.getElementById('formAlert');
+    box.style.display = 'block';
+    box.className = 'alert-box alert-' + type;
+    box.innerText = msg;
+}
+
+function showVoiceAlert(msg, type) {
+    const box = document.getElementById('voiceAlert');
+    box.style.display = 'block';
+    box.className = 'alert-box alert-' + type;
+    box.innerText = msg;
+}
+
+// Stop camera hardware cleanly when navigating away
+window.addEventListener('beforeunload', () => {
+    fetch('/api/stop_camera', { method: 'POST', keepalive: true });
+});
+</script>
+{% endblock %}
+

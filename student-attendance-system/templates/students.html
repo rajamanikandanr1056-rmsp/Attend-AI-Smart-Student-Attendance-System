@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Registered Students Directory{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="header-split">
+        <div>
+            <h2><i class="fa-solid fa-users"></i> Registered Students Directory</h2>
+            <p class="subtitle">Enrolled students, biometric dataset paths, and student management</p>
+        </div>
+        <a href="{{ url_for('register_page') }}" class="btn btn-primary">
+            <i class="fa-solid fa-user-plus"></i> Register New Student
+        </a>
+    </div>
+</div>
+
+<div id="alertBox" class="alert-box" style="display: none; margin-bottom: 20px;"></div>
+
+<div class="content-card">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-database"></i> Student Records Management</h3>
+        <span class="badge badge-primary">Total Students: {{ students|length }}</span>
+    </div>
+    <div class="card-body">
+        {% if students %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Department</th>
+                        <th>Face Dataset</th>
+                        <th>Voice Dataset</th>
+                        <th>Registration Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for st in students %}
+                    <tr id="row-{{ st.student_id }}">
+                        <td>{{ loop.index }}</td>
+                        <td><span class="badge badge-id">{{ st.student_id }}</span></td>
+                        <td class="font-weight-bold">{{ st.name }}</td>
+                        <td><span class="badge badge-info">{{ st.department_code if st.department_code else 'General' }}</span></td>
+                        <td><code style="background: var(--bg-card-alt); padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; border: 1px solid var(--border-color);">data/students/{{ st.student_id }}</code></td>
+                        <td><code style="background: var(--bg-card-alt); padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; border: 1px solid var(--border-color);">data/voices/{{ st.student_id }}</code></td>
+                        <td>{{ st.created_at }}</td>
+                        <td>
+                            <button onclick="confirmDeleteStudent('{{ st.student_id }}', '{{ st.name }}')" class="btn btn-sm btn-danger">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="text-align: center; padding: 40px 20px;">
+            <i class="fa-solid fa-users-slash empty-icon" style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 12px;"></i>
+            <p style="color: var(--text-secondary); margin-bottom: 18px;">No registered students found in database.</p>
+            <a href="{{ url_for('register_page') }}" class="btn btn-primary">
+                <i class="fa-solid fa-user-plus"></i> Register First Student
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDeleteStudent(studentId, name) {
+    if (!confirm(`⚠️ WARNING: Are you sure you want to delete student '${name}' (${studentId})?\n\nThis will PERMANENTLY delete:\n- Database Student Record\n- Face Image Dataset\n- Recorded Voice Samples\n- Speaker Voice Embeddings\n- Attendance Records\n\nThis action cannot be undone.`)) {
+        return;
+    }
+
+    fetch(`/students/${studentId}/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        const alertBox = document.getElementById('alertBox');
+        alertBox.style.display = 'block';
+        if (data.success) {
+            alertBox.className = 'alert-box alert-success';
+            alertBox.innerText = data.message;
+            const row = document.getElementById(`row-${studentId}`);
+            if (row) row.remove();
+            setTimeout(() => { window.location.reload(); }, 1200);
+        } else {
+            alertBox.className = 'alert-box alert-error';
+            alertBox.innerText = data.message;
+        }
+    })
+    .catch(err => {
+        alert('Server error deleting student.');
+    });
+}
+</script>
+{% endblock %}
+

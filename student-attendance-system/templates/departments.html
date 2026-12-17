@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Departments - AttendAI{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb Navigation -->
+<nav class="breadcrumb" style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary);">
+    <a href="{{ url_for('dashboard') }}" style="color: var(--text-main); text-decoration: none; font-weight: 700;">AttendAI</a>
+    <span style="margin: 0 8px; color: var(--text-muted);">&gt;</span>
+    <span style="color: #854D0E; font-weight: 700;">Departments</span>
+</nav>
+
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div>
+        <h2><i class="fa-solid fa-building-columns"></i> Departments</h2>
+        <p class="subtitle">AttendAI Departmental Directory &amp; Student Metrics</p>
+    </div>
+</div>
+
+<!-- Department Cards Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
+    {% for d in departments %}
+    <div class="content-card" style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between; border-top: 4px solid var(--primary-yellow);">
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div style="background: var(--primary-yellow-subtle); color: #854D0E; width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; border: 1px solid rgba(234, 179, 8, 0.25);">
+                    <i class="fa-solid fa-building-user"></i>
+                </div>
+                <span class="badge badge-primary" style="font-size: 0.85rem; padding: 5px 12px;">
+                    Code: {{ d.code }}
+                </span>
+            </div>
+            
+            <h3 style="color: var(--text-main); font-size: 1.25rem; font-weight: 800; margin: 0 0 8px 0;">{{ d.name }}</h3>
+            
+            <div style="margin-top: 14px; margin-bottom: 22px; color: var(--text-secondary); font-size: 0.95rem; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-users" style="color: var(--success);"></i>
+                <span><strong>{{ d.student_count }}</strong> Registered Student{% if d.student_count != 1 %}s{% endif %}</span>
+            </div>
+        </div>
+
+        <a href="{{ url_for('single_department_page', department_id=d.id) }}" class="btn btn-primary btn-block text-center" style="text-decoration: none;">
+            <i class="fa-solid fa-folder-open"></i> OPEN DEPARTMENT
+        </a>
+    </div>
+    {% else %}
+    <div class="empty-state" style="grid-column: 1 / -1; text-align: center; padding: 45px 20px; background: #FFFFFF; border-radius: 12px; border: 1px solid var(--border-color);">
+        <i class="fa-solid fa-building-slash empty-icon" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 15px;"></i>
+        <p style="color: var(--text-secondary); margin: 0;">No departments found in system database.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+

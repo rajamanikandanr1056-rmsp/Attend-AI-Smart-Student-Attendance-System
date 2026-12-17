@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fa-solid fa-gauge-high"></i> AttendAI Dashboard</h2>
+    <p class="subtitle">Intelligent Student Attendance System &bull; {% if user_role == 'ADMIN' %}Admin Overview{% elif user_role == 'STAFF' %}{{ department_name or 'Departmental' }} Staff Operations{% else %}Student Portal{% endif %}</p>
+</div>
+
+{% if user_role == 'STUDENT' %}
+<!-- STUDENT DASHBOARD WELCOME CARD -->
+<div class="content-card" style="padding: 22px; border-left: 5px solid var(--primary-yellow); margin-bottom: 25px;">
+    <h3 style="color: var(--text-main); margin: 0 0 6px 0; font-size: 1.3rem; font-weight: 700;">
+        <i class="fa-solid fa-user-graduate" style="color: var(--primary-yellow-hover);"></i> Welcome, {{ student_info.name if student_info else session.get('username') }}
+    </h3>
+    <p style="color: var(--text-secondary); margin: 0; font-size: 0.95rem;">
+        Student ID: <strong style="color: var(--text-main);">{{ student_info.student_id if student_info else session.get('student_id') }}</strong> | Department: <strong style="color: var(--text-main);">{{ department_name or 'All' }}</strong>
+    </p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon icon-yellow"><i class="fa-solid fa-calendar-days"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Total Working Days</span>
+            <h3 class="stat-value">{{ total_working_days if total_working_days is defined else total_days }}</h3>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon icon-green"><i class="fa-solid fa-user-check"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Days Present</span>
+            <h3 class="stat-value">{{ present_days }}</h3>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon icon-gold"><i class="fa-solid fa-chart-pie"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Attendance Percentage</span>
+            <h3 class="stat-value">{{ student_rate if student_rate is defined else attendance_rate }}%</h3>
+        </div>
+    </div>
+</div>
+
+<div class="quick-actions-bar margin-top-md">
+    <a href="{{ url_for('take_attendance_page') }}" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-camera"></i> Give Attendance (Multimodal Verification)
+    </a>
+</div>
+
+{% else %}
+
+<!-- ADMIN & STAFF DASHBOARD STATS -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon icon-yellow"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Registered Students</span>
+            <h3 class="stat-value">{{ total_students }}</h3>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon icon-green"><i class="fa-solid fa-user-check"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Today's Present</span>
+            <h3 class="stat-value">{{ today_present_count }}</h3>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon icon-gold"><i class="fa-solid fa-chart-pie"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Attendance Rate</span>
+            <h3 class="stat-value">{{ attendance_rate }}%</h3>
+        </div>
+    </div>
+    {% if session.get('role') in ['ADMIN', 'STAFF'] %}
+    <a href="{{ url_for('departments_page') }}" class="stat-card" style="text-decoration: none; cursor: pointer;" title="Open Department Management">
+        <div class="stat-icon icon-blue"><i class="fa-solid fa-building-user"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Department <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.75rem; margin-left: 4px; color: var(--primary-yellow-hover);"></i></span>
+            <h3 class="stat-value" style="font-size: 1.2rem; color: var(--info-dark);">{{ department_name or 'All Departments' }}</h3>
+        </div>
+    </a>
+    {% endif %}
+</div>
+
+<!-- Quick Action Shortcuts -->
+<div class="quick-actions-bar">
+    <a href="{{ url_for('take_attendance_page') }}" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-camera"></i> Take Attendance
+    </a>
+    <a href="{{ url_for('register_page') }}" class="btn btn-secondary btn-lg">
+        <i class="fa-solid fa-user-plus"></i> Register New Student
+    </a>
+    <a href="{{ url_for('records_page') }}" class="btn btn-secondary btn-lg">
+        <i class="fa-solid fa-file-invoice"></i> Reports &amp; Exports
+    </a>
+</div>
+
+{% if session.get('role') == 'ADMIN' and departments %}
+<!-- ADMIN DEPARTMENT SELECTION CARDS -->
+<div class="content-card margin-top-lg">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-sitemap"></i> Departments Overview</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px;">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary text-center" style="padding: 14px; text-decoration: none;">
+                <strong>ALL DEPARTMENTS</strong>
+            </a>
+            {% for d in departments %}
+                <a href="{{ url_for('dashboard', dept_id=d.id) }}" class="btn btn-secondary text-center" style="padding: 14px; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <strong style="color: var(--text-main); font-size: 1rem;">{{ d.code }}</strong>
+                    <small style="color: var(--text-secondary); margin-top: 2px;">{{ d.name }}</small>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endif %}
+
+<!-- Today's Attendance Log Section -->
+<div class="content-card margin-top-lg">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> Today's Attendance Log ({{ today_date }})</h3>
+        <a href="{{ url_for('records_page') }}" style="color: var(--text-main); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+            View Full Records <i class="fa-solid fa-arrow-right" style="color: var(--primary-yellow-hover);"></i>
+        </a>
+    </div>
+    <div class="card-body">
+        {% if today_records %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in today_records %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><span class="badge badge-id">{{ rec.student_id }}</span></td>
+                        <td class="font-weight-bold">{{ rec.name }}</td>
+                        <td>{{ rec.date }}</td>
+                        <td>{{ rec.time }}</td>
+                        <td><span class="badge badge-success"><i class="fa-solid fa-check"></i> {{ rec.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="text-align: center; padding: 35px 20px;">
+            <i class="fa-solid fa-clipboard-check empty-icon" style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 10px;"></i>
+            <p style="color: var(--text-secondary); margin-bottom: 18px;">No attendance records logged for today yet.</p>
+            <a href="{{ url_for('take_attendance_page') }}" class="btn btn-primary">
+                <i class="fa-solid fa-camera"></i> Start Taking Attendance
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

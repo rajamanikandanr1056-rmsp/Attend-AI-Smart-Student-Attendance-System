@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Staff & User Management{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div>
+        <h2><i class="fa-solid fa-user-tie"></i> Staff &amp; User Account Management</h2>
+        <p class="subtitle">Create staff accounts, assign department permissions, and manage user access</p>
+    </div>
+    <button onclick="document.getElementById('createStaffModal').style.display='block'" class="btn btn-primary">
+        <i class="fa-solid fa-plus"></i> Create New Staff Account
+    </button>
+</div>
+
+{% if get_flashed_messages() %}
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="alert-box alert-{{ 'danger' if category == 'error' else (category if category in ['success', 'warning', 'info'] else 'info') }}" style="margin-bottom: 20px;">
+            {{ message }}
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Staff Accounts Table -->
+<div class="content-card margin-top-md">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-users-gear"></i> Registered System Users</h3>
+        <span class="badge badge-primary">Total Users: {{ users|length }}</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Assigned Department</th>
+                        <th>Linked Student ID</th>
+                        <th>Status</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><strong>{{ u.username }}</strong></td>
+                        <td>
+                            {% if u.role == 'ADMIN' %}
+                                <span class="badge badge-primary"><i class="fa-solid fa-shield-halved"></i> ADMIN</span>
+                            {% elif u.role == 'STAFF' %}
+                                <span class="badge badge-info"><i class="fa-solid fa-user-tie"></i> STAFF</span>
+                            {% else %}
+                                <span class="badge badge-secondary"><i class="fa-solid fa-graduation-cap"></i> STUDENT</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ u.department_name or u.department_code or '--' }}</td>
+                        <td>{{ u.student_id or '--' }}</td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="badge badge-success">Active</span>
+                            {% else %}
+                                <span class="badge badge-danger">Disabled</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ u.created_at }}</td>
+                        <td>
+                            {% if u.role != 'ADMIN' or u.username != session.get('username') %}
+                                <form action="{{ url_for('toggle_user_status_route', user_id=u.id) }}" method="POST" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-success' }}">
+                                        {{ 'Disable' if u.is_active else 'Enable' }}
+                                    </button>
+                                </form>
+                            {% else %}
+                                <span style="color: var(--text-secondary); font-size: 0.85rem;">(Self)</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create Staff Account -->
+<div id="createStaffModal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); overflow: auto;">
+    <div style="background: #FFFFFF; margin: 8% auto; padding: 30px; border-radius: 12px; max-width: 500px; border: 1px solid var(--border-color); color: var(--text-main); box-shadow: var(--shadow-lg);">
+        <h3 style="margin-top: 0; margin-bottom: 20px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-user-plus" style="color: var(--primary-yellow-hover);"></i> Create Staff Account
+        </h3>
+        <form action="{{ url_for('create_staff_account_route') }}" method="POST">
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label>Username:</label>
+                <input type="text" name="username" class="form-control" required placeholder="e.g. staff_aids">
+            </div>
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label>Password:</label>
+                <input type="password" name="password" class="form-control" required placeholder="Enter password">
+            </div>
+            <div class="form-group" style="margin-bottom: 22px;">
+                <label>Assigned Department:</label>
+                <select name="department_id" class="form-control" required>
+                    <option value="">-- Select Department --</option>
+                    {% for d in departments %}
+                        <option value="{{ d.id }}">{{ d.code }} - {{ d.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button type="button" onclick="document.getElementById('createStaffModal').style.display='none'" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Staff Account</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

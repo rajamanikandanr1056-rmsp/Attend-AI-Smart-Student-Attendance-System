@@ -1,0 +1,355 @@
+{% extends 'base.html' %}
+
+{% block title %}Take Attendance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fa-solid fa-camera"></i> Live Attendance Verification Engine</h2>
+    <p class="subtitle">Real-time Face Recognition, Voice Stage & Eye-Blink Liveness Attendance Logger</p>
+</div>
+
+<div class="grid-2col-stream">
+    <!-- Live Camera Feed Container -->
+    <div class="content-card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-video"></i> Live Camera Feed</h3>
+            <span id="cameraStatusBadge" class="badge badge-success"><i class="fa-solid fa-circle"></i> Camera Active</span>
+        </div>
+        <div class="card-body text-center p-0">
+            <div class="camera-wrapper-lg">
+                <img id="attendanceCameraFeed" src="{{ url_for('video_feed_attendance') }}" alt="Live Attendance Camera Feed" class="camera-stream-lg">
+            </div>
+        </div>
+    </div>
+
+    <!-- Real-Time AI Status & Metrics Side Panel -->
+    <div class="content-card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-brain"></i> AI Verification Metrics</h3>
+        </div>
+        <div class="card-body">
+            <!-- Current Status Message Banner -->
+            <div id="statusBanner" class="status-banner status-looking">
+                <i id="statusIcon" class="fa-solid fa-magnifying-glass fa-spin" style="font-size: 1.4rem;"></i>
+                <div class="status-banner-text">
+                    <span class="status-label">CURRENT STATUS</span>
+                    <h4 id="statusMessage">Looking for face...</h4>
+                </div>
+            </div>
+
+            <!-- Verification Details Cards -->
+            <div class="detail-group margin-top-md">
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fa-solid fa-user"></i> Recognized Student</span>
+                    <span id="displayStudentName" class="detail-value" style="color: var(--primary-yellow-dark);">--</span>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label"><i class="fa-solid fa-hashtag"></i> Student ID</span>
+                    <span id="displayStudentID" class="detail-value">--</span>
+                </div>
+
+                <!-- 5-Stage Verification Steps Indicator -->
+                <div class="stage-container margin-top-sm">
+                    <div class="stage-header">
+                        <i class="fa-solid fa-list-check" style="color: var(--primary-yellow-hover);"></i> VERIFICATION STAGES
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div class="stage-step"><span id="stageFaceDetect" class="badge badge-secondary">[ ] 1. Face detected</span></div>
+                        <div class="stage-step"><span id="stageFaceRecognize" class="badge badge-secondary">[ ] 2. Face recognized</span></div>
+                        <div class="stage-step"><span id="stageVoiceVerify" class="badge badge-secondary">[ ] 3. Voice stage completed</span></div>
+                        <div class="stage-step"><span id="stageBlinkDetect" class="badge badge-secondary">[ ] 4. Eye-blink detected</span></div>
+                        <div class="stage-step"><span id="stageAttendanceMark" class="badge badge-secondary">[ ] 5. Attendance marked</span></div>
+                    </div>
+                </div>
+
+                <div class="detail-item margin-top-sm" style="border-bottom: none; padding-top: 15px;">
+                    <span class="detail-label"><i class="fa-solid fa-microphone"></i> Voice Action</span>
+                    <button id="verifyVoiceBtn" onclick="triggerVoiceVerify()" class="btn btn-primary" disabled>
+                        <i class="fa-solid fa-microphone"></i> Verify Voice
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recent Today Log Summary -->
+            <div class="margin-top-lg" style="border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <h4 style="margin: 0 0 12px 0; font-size: 1rem; color: var(--text-main); font-weight: 700;">
+                    <i class="fa-solid fa-clock-rotate-left" style="color: var(--primary-yellow-hover);"></i> Verified Today
+                </h4>
+                <ul id="liveAttendanceLog" class="live-log-list">
+                    <li class="log-empty">No attendance marked in this session yet.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let lastMarkedStudent = null;
+let currentRecognizedStudentId = null;
+
+setInterval(() => {
+    fetch('/api/attendance_status')
+    .then(res => res.json())
+    .then(data => {
+        const statusMsg = document.getElementById('statusMessage');
+        const statusBanner = document.getElementById('statusBanner');
+        const statusIcon = document.getElementById('statusIcon');
+        const nameDisp = document.getElementById('displayStudentName');
+        const idDisp = document.getElementById('displayStudentID');
+        const voiceBtn = document.getElementById('verifyVoiceBtn');
+
+        const s1 = document.getElementById('stageFaceDetect');
+        const s2 = document.getElementById('stageFaceRecognize');
+        const s3 = document.getElementById('stageVoiceVerify');
+        const s4 = document.getElementById('stageBlinkDetect');
+        const s5 = document.getElementById('stageAttendanceMark');
+
+        nameDisp.innerText = data.student_name || '--';
+        idDisp.innerText = data.student_id || '--';
+
+        const state = data.status || 'NO_FACE';
+        statusMsg.innerText = data.message || 'Looking for face...';
+        const camBadge = document.getElementById('cameraStatusBadge');
+
+        if (state === 'CAMERA_ERROR') {
+            if (camBadge) {
+                camBadge.className = 'badge badge-danger';
+                camBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Camera Unavailable';
+            }
+            statusBanner.className = 'status-banner status-unknown';
+            statusIcon.className = 'fa-solid fa-video-slash';
+            voiceBtn.disabled = true;
+
+            s1.className = 'badge badge-secondary'; s1.innerText = '[ ] 1. Face detected';
+            s2.className = 'badge badge-secondary'; s2.innerText = '[ ] 2. Face recognized';
+            s3.className = 'badge badge-secondary'; s3.innerText = '[ ] 3. Voice stage completed';
+            s4.className = 'badge badge-secondary'; s4.innerText = '[ ] 4. Eye-blink detected';
+            s5.className = 'badge badge-secondary'; s5.innerText = '[ ] 5. Attendance marked';
+        } else if (state === 'PROCESSING_ERROR') {
+            if (camBadge) {
+                camBadge.className = 'badge badge-warning';
+                camBadge.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Processing Error';
+            }
+            statusBanner.className = 'status-banner status-unknown';
+            statusIcon.className = 'fa-solid fa-triangle-exclamation';
+            voiceBtn.disabled = true;
+        } else {
+            if (camBadge) {
+                camBadge.className = 'badge badge-success';
+                camBadge.innerHTML = '<i class="fa-solid fa-circle"></i> Camera Active';
+            }
+        }
+
+        if (state === 'NO_FACE') {
+            statusBanner.className = 'status-banner status-looking';
+            statusIcon.className = 'fa-solid fa-magnifying-glass fa-spin';
+            voiceBtn.disabled = true;
+
+            s1.className = 'badge badge-secondary'; s1.innerText = '[ ] 1. Face detected';
+            s2.className = 'badge badge-secondary'; s2.innerText = '[ ] 2. Face recognized';
+            s3.className = 'badge badge-secondary'; s3.innerText = '[ ] 3. Voice stage completed';
+            s4.className = 'badge badge-secondary'; s4.innerText = '[ ] 4. Eye-blink detected';
+            s5.className = 'badge badge-secondary'; s5.innerText = '[ ] 5. Attendance marked';
+        } else if (state === 'UNKNOWN_STUDENT') {
+            statusBanner.className = 'status-banner status-unknown';
+            statusIcon.className = 'fa-solid fa-user-xmark';
+            voiceBtn.disabled = true;
+
+            s1.className = 'badge badge-success';   s1.innerText = '[✓] 1. Face detected';
+            s2.className = 'badge badge-danger';    s2.innerText = '[✗] 2. Face recognized: Unknown';
+            s3.className = 'badge badge-secondary'; s3.innerText = '[ ] 3. Voice stage completed';
+            s4.className = 'badge badge-secondary'; s4.innerText = '[ ] 4. Eye-blink detected';
+            s5.className = 'badge badge-secondary'; s5.innerText = '[ ] 5. Attendance marked';
+        } else if (state === 'VOICE_PROFILE_MISSING') {
+            statusBanner.className = 'status-banner status-unknown';
+            statusIcon.className = 'fa-solid fa-microphone-slash';
+            voiceBtn.disabled = true;
+
+            s1.className = 'badge badge-success';   s1.innerText = '[✓] 1. Face detected';
+            s2.className = 'badge badge-success';   s2.innerText = `[✓] 2. Face recognized: ${data.student_name}`;
+            s3.className = 'badge badge-danger';    s3.innerText = '[✗] 3. Voice profile missing';
+            s4.className = 'badge badge-secondary'; s4.innerText = '[ ] 4. Eye-blink detected';
+            s5.className = 'badge badge-secondary'; s5.innerText = '[ ] 5. Attendance marked';
+        } else if (state === 'WAITING_FOR_VOICE') {
+            // Yellow highlighted verification banner while in progress
+            statusBanner.className = 'status-banner status-blink';
+            statusIcon.className = 'fa-solid fa-microphone fa-bounce';
+            currentRecognizedStudentId = data.student_id;
+            voiceBtn.disabled = false;
+
+            s1.className = 'badge badge-success';   s1.innerText = '[✓] 1. Face detected';
+            s2.className = 'badge badge-success';   s2.innerText = `[✓] 2. Face recognized: ${data.student_name}`;
+            s3.className = 'badge badge-warning';   s3.innerText = '[...] 3. Voice pending (Click Verify)';
+            s4.className = 'badge badge-secondary'; s4.innerText = '[ ] 4. Eye-blink detected';
+            s5.className = 'badge badge-secondary'; s5.innerText = '[ ] 5. Attendance marked';
+        } else if (state === 'WAITING_FOR_BLINK') {
+            // Yellow highlighted verification banner while in progress
+            statusBanner.className = 'status-banner status-blink';
+            statusIcon.className = 'fa-solid fa-eye-slash fa-bounce';
+            currentRecognizedStudentId = data.student_id;
+            voiceBtn.disabled = true;
+
+            s1.className = 'badge badge-success'; s1.innerText = '[✓] 1. Face detected';
+            s2.className = 'badge badge-success'; s2.innerText = `[✓] 2. Face recognized: ${data.student_name}`;
+            s3.className = 'badge badge-success'; s3.innerText = '[✓] 3. Voice stage completed';
+            s4.className = 'badge badge-warning'; s4.innerText = '[...] 4. Eye-blink to complete';
+            s5.className = 'badge badge-secondary'; s5.innerText = '[ ] 5. Attendance marked';
+        } else if (state === 'MARKED_SUCCESS') {
+            statusBanner.className = 'status-banner status-success';
+            statusIcon.className = 'fa-solid fa-circle-check';
+            voiceBtn.disabled = true;
+
+            s1.className = 'badge badge-success'; s1.innerText = '[✓] 1. Face detected';
+            s2.className = 'badge badge-success'; s2.innerText = `[✓] 2. Face recognized: ${data.student_name}`;
+            s3.className = 'badge badge-success'; s3.innerText = '[✓] 3. Voice stage completed';
+            s4.className = 'badge badge-success'; s4.innerText = '[✓] 4. Eye-blink detected';
+            s5.className = 'badge badge-success'; s5.innerText = '[✓] 5. ATTENDANCE MARKED SUCCESSFULLY';
+
+            if (lastMarkedStudent !== data.student_id) {
+                lastMarkedStudent = data.student_id;
+                addLiveLogItem(data.student_name, data.student_id, data.time);
+            }
+        }
+    })
+    .catch(err => console.log(err));
+}, 300);
+
+async function triggerVoiceVerify() {
+    if (!currentRecognizedStudentId) return;
+    const btn = document.getElementById('verifyVoiceBtn');
+    const s3 = document.getElementById('stageVoiceVerify');
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying voice...';
+    if (s3) {
+        s3.className = 'badge badge-warning';
+        s3.innerText = '[...] 3. Verifying live voice...';
+    }
+
+    // Check if browser mediaRecorder stream is available, fallback to server recording
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const chunks = [];
+            const rec = new MediaRecorder(stream);
+            rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+            
+            rec.onstop = () => {
+                const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+                console.log("[ATTENDANCE VOICE] Recording stopped. Student ID:", currentRecognizedStudentId);
+                console.log("[ATTENDANCE VOICE] Blob type:", blob.type, "Size:", blob.size, "bytes");
+
+                const formData = new FormData();
+                formData.append('student_id', currentRecognizedStudentId);
+                formData.append('audio', blob, 'verify_sample.webm');
+
+                fetch('/api/verify_voice', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(async res => {
+                    let data;
+                    try { data = await res.json(); }
+                    catch(e) { data = { success: false, verified: false, message: `Server error (HTTP ${res.status})` }; }
+                    return { ok: res.ok, status: res.status, data: data };
+                })
+                .then(result => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-microphone"></i> Verify Voice';
+                    console.log("[ATTENDANCE VOICE RESPONSE]", result.data);
+                    
+                    if (result.data.verified === true) {
+                        if (s3) {
+                            s3.className = 'badge badge-success';
+                            s3.innerText = '[✓] 3. Voice stage completed';
+                        }
+                        alert(`✓ ${result.data.message || 'Voice stage completed'}`);
+                    } else {
+                        if (s3) {
+                            s3.className = 'badge badge-danger';
+                            s3.innerText = '[✗] 3. Voice stage failed';
+                        }
+                        alert(`✗ ${result.data.message || 'Voice stage failed'}`);
+                    }
+                })
+                .catch(err => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-microphone"></i> Verify Voice';
+                    console.error("[ATTENDANCE VOICE NETWORK ERROR]", err);
+                    if (s3) {
+                        s3.className = 'badge badge-danger';
+                        s3.innerText = '[✗] 3. Voice verification request failed';
+                    }
+                    alert(`✗ Voice verification request failed: ${err.message}`);
+                });
+            };
+
+            rec.start();
+            setTimeout(() => {
+                if (rec.state !== 'inactive') {
+                    rec.stop();
+                    stream.getTracks().forEach(track => track.stop());
+                }
+            }, 3500);
+            return;
+        } catch(micErr) {
+            console.log("Browser mic error, falling back to backend recording:", micErr);
+        }
+    }
+
+    // Fallback direct server-side microphone verification
+    fetch('/api/verify_voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: currentRecognizedStudentId, duration: 4 })
+    })
+    .then(res => res.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-microphone"></i> Verify Voice';
+        if (data.verified === true) {
+            if (s3) {
+                s3.className = 'badge badge-success';
+                s3.innerText = '[✓] 3. Voice stage completed';
+            }
+            alert(`✓ ${data.message || 'Voice stage completed'}`);
+        } else {
+            if (s3) {
+                s3.className = 'badge badge-danger';
+                s3.innerText = '[✗] 3. Voice stage failed';
+            }
+            alert(`✗ ${data.message || 'Voice stage failed'}`);
+        }
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-microphone"></i> Verify Voice';
+        if (s3) {
+            s3.className = 'badge badge-danger';
+            s3.innerText = '[✗] 3. Voice verification request failed';
+        }
+        alert(`✗ Voice verification request failed: ${err.message}`);
+    });
+}
+
+function addLiveLogItem(name, id, time) {
+    const list = document.getElementById('liveAttendanceLog');
+    const emptyMsg = list.querySelector('.log-empty');
+    if (emptyMsg) emptyMsg.remove();
+
+    const li = document.createElement('li');
+    li.className = 'log-item';
+    li.innerHTML = `<span><strong>${name}</strong> (${id})</span> <span class="log-time">${time}</span>`;
+    list.prepend(li);
+}
+
+// Stop camera hardware cleanly when navigating away
+window.addEventListener('beforeunload', () => {
+    fetch('/api/stop_camera', { method: 'POST', keepalive: true });
+});
+</script>
+{% endblock %}
+

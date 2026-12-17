@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}System Audit Logs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2><i class="fa-solid fa-shield-halved"></i> System Audit Logs</h2>
+    <p class="subtitle">Security event monitoring & administrative action records</p>
+</div>
+
+<div class="content-card">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-list-check"></i> Recent Activity Audit History</h3>
+    </div>
+    <div class="card-body">
+        {% if logs %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>User ID</th>
+                        <th>Username</th>
+                        <th>Action</th>
+                        <th>Target Description</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in logs %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ l.user_id or '--' }}</td>
+                        <td><strong>{{ l.username }}</strong></td>
+                        <td><span class="badge badge-info">{{ l.action }}</span></td>
+                        <td>{{ l.target }}</td>
+                        <td>{{ l.timestamp }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No audit logs recorded yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

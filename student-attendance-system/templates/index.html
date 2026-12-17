@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendAI - Intelligent Student Attendance System</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/attendai-favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="header-banner">
+        <div class="header-content">
+            <div class="brand-container">
+                <img src="{{ url_for('static', filename='images/attendai-logo.svg') }}" alt="AttendAI Logo" class="brand-logo" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/attendai-logo.png') }}';">
+                <div class="brand-text">
+                    <h1 class="brand-title">Attend<span class="ai-badge">AI</span></h1>
+                    <p class="brand-subtitle">Intelligent Student Attendance System</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="content-card text-center" style="max-width: 580px; margin: 60px auto; padding: 45px 30px;">
+            <h2 class="project-title" style="color: var(--text-main); font-size: 2rem; font-weight: 800; margin: 0 0 8px 0;">Attend<span class="ai-badge" style="font-size: 1.6rem; margin-left: 3px;">AI</span></h2>
+            <p class="project-subtitle" style="color: var(--text-secondary); font-size: 1.05rem; font-weight: 600; margin: 0 0 25px 0;">Intelligent Student Attendance System</p>
+            <div class="status-badge" style="display: inline-block; background: var(--success-light); border: 1px solid #86EFAC; color: var(--success-dark); padding: 8px 18px; border-radius: 20px; font-weight: 700; margin-bottom: 30px;">
+                <i class="fa-solid fa-circle-check"></i> System Operational
+            </div>
+            <div>
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg" style="text-decoration: none; padding: 14px 32px; font-size: 1.05rem;">
+                    Proceed to Login &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+

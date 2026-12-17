@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}404 Page Not Found{% endblock %}
+
+{% block content %}
+<div class="content-card text-center" style="max-width: 550px; margin: 50px auto; padding: 45px 25px;">
+    <div style="font-size: 3.5rem; color: var(--primary-yellow-hover); margin-bottom: 15px;">
+        <i class="fa-solid fa-compass"></i>
+    </div>
+    <h2 style="color: var(--text-main); font-size: 1.8rem; font-weight: 800; margin: 0 0 10px 0;">404 - Page Not Found</h2>
+    <p style="color: var(--text-secondary); font-size: 1.05rem; margin: 0 0 25px 0;">
+        The requested resource or page does not exist.
+    </p>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-house"></i> Return to Dashboard
+    </a>
+</div>
+{% endblock %}
+

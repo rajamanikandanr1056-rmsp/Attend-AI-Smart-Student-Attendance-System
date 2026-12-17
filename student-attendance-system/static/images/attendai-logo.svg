@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 75" width="100%" height="100%">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="yellowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+    <linearGradient id="checkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#16a34a"/>
+      <stop offset="100%" stop-color="#22c55e"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Logo Icon Badge -->
+  <g transform="translate(10, 5)">
+    <!-- Shield Outline -->
+    <path d="M30 4 L56 14 C56 42 30 58 30 62 C30 58 4 42 4 14 Z" fill="url(#shieldGrad)" stroke="url(#yellowGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+    
+    <!-- Face Recognition Corner Brackets inside Shield -->
+    <path d="M 17 22 L 13 22 L 13 26" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M 43 22 L 47 22 L 47 26" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M 17 44 L 13 44 L 13 40" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M 43 44 L 47 44 L 47 40" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
+
+    <!-- Graduation Cap Top -->
+    <path d="M30 16 L44 23 L30 30 L16 23 Z" fill="none" stroke="url(#yellowGrad)" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M22 26.5 L22 33 C22 36 38 36 38 33 L38 26.5" fill="none" stroke="#facc15" stroke-width="1.5"/>
+    <path d="M42 24 L42 34" fill="none" stroke="#eab308" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="42" cy="35" r="1.5" fill="#facc15"/>
+
+    <!-- Attendance Checkmark -->
+    <path d="M23 42 L28 47 L38 34" fill="none" stroke="url(#checkGrad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+
+    <!-- AI Node Dots -->
+    <circle cx="30" cy="8" r="2" fill="#facc15"/>
+    <circle cx="8" cy="18" r="1.5" fill="#eab308"/>
+    <circle cx="52" cy="18" r="1.5" fill="#eab308"/>
+  </g>
+
+  <!-- Typography -->
+  <g transform="translate(80, 10)">
+    <!-- Brand Title -->
+    <text x="0" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="#1e293b" letter-spacing="-0.5">
+      Attend<tspan fill="#eab308">AI</tspan>
+    </text>
+    
+    <!-- Subtitle -->
+    <text x="1" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" fill="#64748b" letter-spacing="1.5">
+      INTELLIGENT STUDENT ATTENDANCE SYSTEM
+    </text>
+  </g>
+</svg>
+

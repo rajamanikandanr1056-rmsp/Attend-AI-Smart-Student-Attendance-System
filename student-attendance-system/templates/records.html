@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance Records & Reports Log - AttendAI{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div>
+        <h2><i class="fa-solid fa-clipboard-list"></i> Attendance Records &amp; Reports</h2>
+        <p class="subtitle">Filter, manage, and export AttendAI student attendance reports</p>
+    </div>
+    
+    <!-- Export Options Toolbar -->
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('export_csv', date=selected_date, department_id=selected_dept) }}" class="btn btn-sm btn-secondary" title="Export CSV Report">
+            <i class="fa-solid fa-file-csv"></i> Export CSV
+        </a>
+        <a href="{{ url_for('export_excel', date=selected_date, department_id=selected_dept) }}" class="btn btn-sm btn-success" title="Export Excel Spreadsheet">
+            <i class="fa-solid fa-file-excel"></i> Export Excel
+        </a>
+        <a href="{{ url_for('export_pdf', date=selected_date, department_id=selected_dept) }}" target="_blank" class="btn btn-sm btn-info" title="View Printable PDF Report">
+            <i class="fa-solid fa-file-pdf"></i> Print / PDF Report
+        </a>
+    </div>
+</div>
+
+<div id="alertBox" class="alert-box" style="display: none; margin-bottom: 20px;"></div>
+
+<div class="content-card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+        <form method="GET" action="{{ url_for('records_page') }}" class="filter-form" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <label for="date" style="font-weight: 600; color: var(--text-main);"><i class="fa-solid fa-calendar" style="color: var(--primary-yellow-hover);"></i> Select Date:</label>
+            <input type="date" id="date" name="date" value="{{ selected_date }}" class="form-control" style="width: auto; padding: 6px 12px;" onchange="this.form.submit()">
+            
+            {% if session.get('role') == 'ADMIN' and departments %}
+            <label for="department_id" style="font-weight: 600; color: var(--text-main); margin-left: 10px;"><i class="fa-solid fa-building" style="color: var(--primary-yellow-hover);"></i> Department:</label>
+            <select name="department_id" id="department_id" class="form-control" style="width: auto; padding: 6px 12px;" onchange="this.form.submit()">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                <option value="{{ d.id }}" {% if selected_dept == d.id|string or selected_dept == d.id %}selected{% endif %}>{{ d.code }} - {{ d.name }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        </form>
+
+        {% if session.get('role') in ['ADMIN', 'STAFF'] %}
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button onclick="confirmDeleteByDate('{{ selected_date }}')" class="btn btn-sm btn-secondary" style="color: var(--warning-dark); border-color: #FDE047;">
+                <i class="fa-solid fa-calendar-xmark"></i> Clear Date ({{ selected_date }})
+            </button>
+
+            {% if session.get('role') == 'ADMIN' %}
+            <button onclick="confirmDeleteAllAttendance()" class="btn btn-sm btn-danger">
+                <i class="fa-solid fa-trash-can"></i> Clear All Attendance
+            </button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card-body">
+        {% if records %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Department</th>
+                        <th>Date</th>
+                        <th>Time Marked</th>
+                        <th>Status</th>
+                        {% if session.get('role') in ['ADMIN', 'STAFF'] %}
+                        <th>Action</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in records %}
+                    <tr id="rec-row-{{ rec.id }}">
+                        <td>{{ loop.index }}</td>
+                        <td><span class="badge badge-id">{{ rec.student_id }}</span></td>
+                        <td class="font-weight-bold">{{ rec.name }}</td>
+                        <td><span class="badge badge-info">{{ rec.department_code or 'N/A' }}</span></td>
+                        <td>{{ rec.date }}</td>
+                        <td>{{ rec.time }}</td>
+                        <td><span class="badge badge-success"><i class="fa-solid fa-check"></i> {{ rec.status }}</span></td>
+                        {% if session.get('role') in ['ADMIN', 'STAFF'] %}
+                        <td>
+                            <button onclick="confirmDeleteRecord({{ rec.id }}, '{{ rec.name }}', '{{ rec.date }}')" class="btn btn-sm btn-danger" style="padding: 3px 8px; font-size: 0.8rem;">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="text-align: center; padding: 40px;">
+            <i class="fa-solid fa-folder-open empty-icon" style="font-size: 2.5rem; color: #64748b; margin-bottom: 10px;"></i>
+            <p style="color: #94a3b8;">No attendance records found for {{ selected_date }}.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showAlert(msg, isSuccess) {
+    const alertBox = document.getElementById('alertBox');
+    alertBox.style.display = 'block';
+    alertBox.className = isSuccess ? 'alert-box alert-success' : 'alert-box alert-error';
+    alertBox.innerText = msg;
+}
+
+function confirmDeleteRecord(recId, name, date) {
+    if (!confirm(`Are you sure you want to delete this attendance record for '${name}' on ${date}?`)) {
+        return;
+    }
+
+    fetch(`/attendance/${recId}/delete`, { method: 'POST' })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(data.message, true);
+            const row = document.getElementById(`rec-row-${recId}`);
+            if (row) row.remove();
+        } else {
+            showAlert(data.message, false);
+        }
+    })
+    .catch(err => showAlert('Error deleting attendance record.', false));
+}
+
+function confirmDeleteByDate(dateStr) {
+    if (!confirm(`⚠️ Are you sure you want to delete ALL attendance records for date: ${dateStr}?`)) {
+        return;
+    }
+
+    fetch('/attendance/delete-by-date', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: dateStr })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(data.message, true);
+            setTimeout(() => { window.location.reload(); }, 1000);
+        } else {
+            showAlert(data.message, false);
+        }
+    })
+    .catch(err => showAlert('Error deleting attendance by date.', false));
+}
+
+function confirmDeleteAllAttendance() {
+    if (!confirm('🚨 WARNING: This will permanently delete ALL attendance records in the database!\n\n(Student records, face images, and voice profiles will NOT be deleted).\n\nAre you sure you want to continue?')) {
+        return;
+    }
+
+    fetch('/attendance/delete-all', { method: 'POST' })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(data.message, true);
+            setTimeout(() => { window.location.reload(); }, 1000);
+        } else {
+            showAlert(data.message, false);
+        }
+    })
+    .catch(err => showAlert('Error deleting all attendance.', false));
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ dept_info.name }} - AttendAI{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb Navigation -->
+<nav class="breadcrumb" style="margin-bottom: 20px; font-size: 0.9rem; color: var(--text-secondary);">
+    <a href="{{ url_for('dashboard') }}" style="color: var(--text-main); text-decoration: none; font-weight: 700;">AttendAI</a>
+    <span style="margin: 0 8px; color: var(--text-muted);">&gt;</span>
+    <a href="{{ url_for('departments_page') }}" style="color: var(--text-main); text-decoration: none; font-weight: 700;">Departments</a>
+    <span style="margin: 0 8px; color: var(--text-muted);">&gt;</span>
+    <span style="color: #854D0E; font-weight: 700;">{{ dept_info.code }} - {{ dept_info.name }}</span>
+</nav>
+
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div>
+        <h2><i class="fa-solid fa-building-user"></i> {{ dept_info.name }}</h2>
+        <p class="subtitle">Department Code: <strong>{{ dept_info.code }}</strong> | Departmental Metrics &amp; Operations</p>
+    </div>
+</div>
+
+<!-- Department Statistics Cards Grid -->
+<div class="stats-grid" style="margin-top: 20px;">
+    <div class="stat-card">
+        <div class="stat-icon icon-yellow"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Total Students</span>
+            <h3 class="stat-value">{{ total_students }}</h3>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon icon-green"><i class="fa-solid fa-user-check"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Today's Present</span>
+            <h3 class="stat-value">{{ today_present_count }}</h3>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon icon-gold"><i class="fa-solid fa-user-xmark"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Today's Absent</span>
+            <h3 class="stat-value">{{ today_absent_count }}</h3>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon icon-blue"><i class="fa-solid fa-chart-pie"></i></div>
+        <div class="stat-details">
+            <span class="stat-label">Attendance Rate</span>
+            <h3 class="stat-value" style="color: var(--info-dark);">{{ attendance_rate }}%</h3>
+        </div>
+    </div>
+</div>
+
+<!-- Operations & Navigation Shortcuts Bar -->
+<div class="quick-actions-bar margin-top-lg" style="display: flex; gap: 15px; flex-wrap: wrap;">
+    <a href="{{ url_for('students_page', department_id=dept_info.id) }}" class="btn btn-primary btn-lg" style="flex: 1; min-width: 180px; text-align: center; text-decoration: none;">
+        <i class="fa-solid fa-users"></i> Students
+    </a>
+    <a href="{{ url_for('take_attendance_page') }}" class="btn btn-secondary btn-lg" style="flex: 1; min-width: 180px; text-align: center; text-decoration: none;">
+        <i class="fa-solid fa-camera"></i> Take Attendance
+    </a>
+    <a href="{{ url_for('records_page', department_id=dept_info.id) }}" class="btn btn-secondary btn-lg" style="flex: 1; min-width: 180px; text-align: center; text-decoration: none;">
+        <i class="fa-solid fa-clipboard-list"></i> Attendance Records
+    </a>
+    <a href="{{ url_for('records_page', department_id=dept_info.id) }}" class="btn btn-secondary btn-lg" style="flex: 1; min-width: 180px; text-align: center; text-decoration: none;">
+        <i class="fa-solid fa-file-invoice"></i> Reports
+    </a>
+</div>
+
+<!-- Department Today's Attendance Table -->
+<div class="content-card margin-top-lg">
+    <div class="card-header">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> Today's {{ dept_info.code }} Attendance Log ({{ today_date }})</h3>
+        <a href="{{ url_for('records_page', department_id=dept_info.id) }}" style="color: var(--text-main); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+            View Full Records <i class="fa-solid fa-arrow-right" style="color: var(--primary-yellow-hover);"></i>
+        </a>
+    </div>
+    <div class="card-body">
+        {% if today_records %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Department</th>
+                        <th>Date</th>
+                        <th>Time Marked</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in today_records %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><span class="badge badge-id">{{ rec.student_id }}</span></td>
+                        <td class="font-weight-bold">{{ rec.name }}</td>
+                        <td><span class="badge badge-info">{{ rec.department_code or dept_info.code }}</span></td>
+                        <td>{{ rec.date }}</td>
+                        <td>{{ rec.time }}</td>
+                        <td><span class="badge badge-success"><i class="fa-solid fa-check"></i> {{ rec.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="text-align: center; padding: 35px 20px;">
+            <i class="fa-solid fa-folder-open empty-icon" style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 10px;"></i>
+            <p style="color: var(--text-secondary); margin: 0;">No attendance marked for {{ dept_info.name }} today ({{ today_date }}).</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

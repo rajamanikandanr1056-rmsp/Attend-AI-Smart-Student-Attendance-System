@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} - AttendAI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/attendai-favicon.svg') }}">
+    <link rel="alternate icon" type="image/png" href="{{ url_for('static', filename='images/attendai-favicon.png') }}">
+    
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Top Header Banner -->
+    <header class="header-banner">
+        <div class="header-content">
+            <a href="{{ url_for('dashboard') }}" class="brand-container">
+                <img src="{{ url_for('static', filename='images/attendai-logo.svg') }}" alt="AttendAI Logo" class="brand-logo" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/attendai-logo.png') }}';">
+                <div class="brand-text">
+                    <h1 class="brand-title">Attend<span class="ai-badge">AI</span></h1>
+                    <p class="brand-subtitle">Intelligent Student Attendance System</p>
+                </div>
+            </a>
+            <div class="system-tagline">
+                <h2>Intelligent Student Attendance System</h2>
+                <span class="tech-tag"><i class="fa-solid fa-shield-halved"></i> Multimodal AI &amp; Liveness Detection</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' or request.endpoint == 'index' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+
+                {% if session.get('role') in ['ADMIN', 'STAFF'] %}
+                    <a href="{{ url_for('departments_page') }}" class="nav-item {% if request.endpoint in ['departments_page', 'single_department_page'] %}active{% endif %}">
+                        <i class="fa-solid fa-building-columns"></i> {% if session.get('role') == 'STAFF' %}My Department{% else %}Departments{% endif %}
+                    </a>
+                {% endif %}
+
+                {% if session.get('role') in ['ADMIN', 'STAFF'] %}
+                    <a href="{{ url_for('register_page') }}" class="nav-item {% if request.endpoint == 'register_page' %}active{% endif %}">
+                        <i class="fa-solid fa-user-plus"></i> Register Student
+                    </a>
+                {% endif %}
+
+                <a href="{{ url_for('take_attendance_page') }}" class="nav-item {% if request.endpoint == 'take_attendance_page' %}active{% endif %}">
+                    <i class="fa-solid fa-camera"></i> {% if session.get('role') == 'STUDENT' %}Give Attendance{% else %}Take Attendance{% endif %}
+                </a>
+
+                <a href="{{ url_for('records_page') }}" class="nav-item {% if request.endpoint == 'records_page' %}active{% endif %}">
+                    <i class="fa-solid fa-clipboard-list"></i> {% if session.get('role') == 'STUDENT' %}My Attendance{% else %}Attendance Records{% endif %}
+                </a>
+
+                {% if session.get('role') in ['ADMIN', 'STAFF'] %}
+                    <a href="{{ url_for('students_page') }}" class="nav-item {% if request.endpoint == 'students_page' %}active{% endif %}">
+                        <i class="fa-solid fa-users"></i> Students
+                    </a>
+                {% endif %}
+
+                {% if session.get('role') == 'ADMIN' %}
+                    <a href="{{ url_for('staff_management_page') }}" class="nav-item {% if request.endpoint == 'staff_management_page' %}active{% endif %}">
+                        <i class="fa-solid fa-user-tie"></i> Staff Management
+                    </a>
+                    <a href="{{ url_for('audit_logs_page') }}" class="nav-item {% if request.endpoint == 'audit_logs_page' %}active{% endif %}">
+                        <i class="fa-solid fa-shield-halved"></i> Audit Logs
+                    </a>
+                {% endif %}
+
+                <div class="user-nav-meta">
+                    <span class="user-badge">
+                        <i class="fa-solid fa-user-shield" style="color: var(--primary-yellow-hover);"></i>
+                        <strong>{{ session.get('role') }}</strong>: {{ session.get('username') }}
+                    </span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-sm btn-danger" style="text-decoration: none;">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    </a>
+                </div>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="nav-item {% if request.endpoint == 'login' %}active{% endif %}">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 AttendAI. Intelligent Student Attendance System.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+
